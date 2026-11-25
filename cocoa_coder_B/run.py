@@ -61,13 +61,16 @@ def real_data(mode, maximum):
         rows = read_rows(os.environ["COCOA_ROWS"])
     else:
         raise ValueError(f"Unknown COCOA_RUN mode: {mode}")
+    lexical = [dict(name=name, cost=1) for name in
+               ("overlap_span", "number_span", "frequent_span", "rare_span")]
     if mode.startswith("xquad_lexical"):
-        models = [dict(name=name, cost=1) for name in
-                  ("overlap_span", "number_span", "frequent_span", "rare_span")]
+        models = lexical
     else:
         models = json.loads(os.environ["COCOA_MODELS"])
         if any(not m.get("checkpoint") for m in models):
             raise ValueError("Each model needs a Transformers checkpoint")
+        if mode == "xquad_mixed_review":
+            models = lexical + models
     if not models or len({m["name"] for m in models}) != len(models):
         raise ValueError("Supply a nonempty list of uniquely named models")
     if any(type(m["cost"]) is not int or m["cost"] <= 0 for m in models):

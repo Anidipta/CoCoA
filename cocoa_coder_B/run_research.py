@@ -30,7 +30,7 @@ ROSTER = (
 
 
 def load_tasks(source):
-    if source == "xquad":
+    if source in ("xquad", "xquad_mixed"):
         return xquad_rows(XQUAD_ALL, OUTPUT / "source", None)
     if source == "milu":
         return full_milu_rows(MILU_ALL, OUTPUT / "datasets" / "milu_full.jsonl")
@@ -138,6 +138,7 @@ def ready_checkpoint(repo, revision, primary_pid=None):
 
 def research(source):
     rows = load_tasks(source)
+    inference_source = "xquad" if source == "xquad_mixed" else source
     ready = []
     state = {"dataset": source, "tasks": len(rows), "models": {}}
     progress = OUTPUT / f"research_{source}_progress.json"
@@ -147,7 +148,7 @@ def research(source):
         write_json(progress, state)
         try:
             checkpoint = ready_checkpoint(repo, revision, int(primary_pid) if primary_pid else None)
-            model = model_config(repo, revision, chat, checkpoint, source)
+            model = model_config(repo, revision, chat, checkpoint, inference_source)
             state["models"][repo] = "running_primary_inference"
             write_json(progress, state)
             collect(rows, [model], OUTPUT / "outputs.sqlite", 1)
@@ -162,7 +163,8 @@ def research(source):
     os.environ["COCOA_MODELS"] = json.dumps(ready)
     os.environ["COCOA_FULL_DATA"] = "1"
     os.environ.pop("COCOA_LIMIT", None)
-    run_experiment("xquad_neural_research" if source == "xquad" else "milu")
+    mode = {"xquad": "xquad_neural_research", "xquad_mixed": "xquad_mixed_review", "milu": "milu"}[source]
+    run_experiment(mode)
     state["inference_and_evaluation_complete"] = True
     write_json(progress, state)
 
@@ -170,10 +172,11 @@ def research(source):
     from failure_slices import failure_slices
     from fitted_scaling import fitted_scaling
 
-    output = OUTPUT / ("xquad_neural_research_full" if source == "xquad" else "milu_full")
+    output = OUTPUT / f"{mode}_full"
     fitted_scaling(output, output / "fitted_scaling.csv")
     failure_slices(output)
-    audit_research(source)
+    if source != "xquad_mixed":
+        audit_research(source)
     state["evaluation_complete"] = True
     write_json(progress, state)
 
