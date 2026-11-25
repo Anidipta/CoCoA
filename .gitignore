@@ -29,3 +29,6 @@ venv/
 
 /CoCoA*.pdf
 /CoCoA*.txt
+# Local manuscript source and original template download
+/overleaf/
+/Arxiv___PRIME_AI_Style_Template__1_.zip
