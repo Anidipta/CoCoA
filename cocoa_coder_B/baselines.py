@@ -23,27 +23,33 @@ def voters(answers, confidence=None):
     return scores.argmax(axis=1), scores
 
 
-def evaluate(parts, rows, option, costs):
+def evaluate(parts, rows, option, costs, utility=None):
     ans, conf, z = parts
     team, rule, gate = option
+    metric = z if utility is None else utility
     if rule == "self_consistency":
         i, = team
-        a, p, correct = ans[rows, i, :gate], conf[rows, i, :gate], z[rows, i, :gate]
+        a, p, correct = ans[rows, i, :gate], conf[rows, i, :gate], metric[rows, i, :gate]
         prices = np.repeat(costs[i], gate)
     else:
-        a, p, correct = ans[rows][:, team, 0], conf[rows][:, team, 0], z[rows][:, team, 0]
+        a, p, correct = ans[rows][:, team, 0], conf[rows][:, team, 0], metric[rows][:, team, 0]
         prices = costs[list(team)]
-    outcome = np.zeros(len(rows), dtype=bool)
+    outcome = np.zeros(len(rows), dtype=bool if utility is None else float)
     used = np.zeros(len(rows))
     active = np.arange(len(rows))
     if rule == "coverage":
-        return correct.any(axis=1), np.full(len(rows), prices.sum())
+        score = correct.any(axis=1) if utility is None else correct.max(axis=1)
+        return score, np.full(len(rows), prices.sum())
     for step in range(1, a.shape[1] + 1):
-        if rule not in {"cascade", "adaptive"} and step < a.shape[1]:
+        if rule not in {"cascade", "cascade_last", "adaptive"} and step < a.shape[1]:
             continue
         weights = p[active, :step] if rule in {"weighted", "adaptive"} else None
         chosen, scores = voters(a[active, :step], weights)
-        if step == a.shape[1]:
+        if rule == "cascade_last":
+            chosen = np.full(len(active), step - 1)
+            stop = np.ones(len(active), dtype=bool) if step == a.shape[1] else (
+                (a[active, step-1] >= 0) & (p[active, step-1] >= gate))
+        elif step == a.shape[1]:
             stop = np.ones(len(active), dtype=bool)
         elif rule == "cascade":
             chosen = np.full(len(active), step - 1)

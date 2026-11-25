@@ -5,7 +5,9 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import norm
 from sklearn.covariance import LedoitWolf
+from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
 
 from baselines import allocate, evaluate, voters
 from cocoa.core import channels, corr_matrix
@@ -38,6 +40,8 @@ def load_panel(folder):
         tasks = json.loads(metadata.read_text(encoding="utf-8"))
         blocked = {t["group"] for t in tasks if t.get("translated") and not t.get("translation_group_known")}
         panel["test_only"] = np.isin(panel["groups"],list(blocked))
+        questions = {t["id"]: t["question"] for t in tasks}
+        panel["questions"] = np.array([questions[task] for task in panel["ids"]])
     return panel
 
 
@@ -56,6 +60,35 @@ def reliability(prob, correct):
             records.append((b, int(use.sum()), float(prob[use].mean()), float(correct[use].mean())))
     ece = sum(n * abs(p - y) for _, n, p, y in records) / len(prob)
     return float(np.mean((prob - correct) ** 2)), ece, records
+
+
+def paired_bernstein(diff, groups, menu_size, delta):
+    # Independent, equally weighted group averages in [-1,1].
+    _, index = np.unique(groups, return_inverse=True)
+    count = np.bincount(index)
+    if len(count)<2:
+        return 2.
+    group_diff = np.bincount(index, weights=diff)/count
+    factor = np.log(2*menu_size**2/delta)
+    return min(2., np.sqrt(2*group_diff.var(ddof=1)*factor/len(count)) + 14*factor/(3*(len(count)-1)))
+
+
+def router_scores(questions, correct, calibration):
+    # The router only sees the question at inference.
+    encoder = TfidfVectorizer(analyzer="char", ngram_range=(2,4), min_df=2, max_features=2000)
+    try:
+        train = encoder.fit_transform(questions[calibration])
+    except ValueError:
+        return np.broadcast_to(correct[calibration].mean(axis=0), correct.shape)
+    all_rows = encoder.transform(questions)
+    estimates = []
+    for y in correct[calibration].T:
+        if y.any() and not y.all():
+            model = LogisticRegression().fit(train,y)
+            estimates.append(model.predict_proba(all_rows)[:,1])
+        else:
+            estimates.append(np.full(len(correct),y.mean()))
+    return np.asarray(estimates).T
 
 
 def token_f1(answer, references):
@@ -209,27 +242,39 @@ def evaluate_language(panel, rows, fold, split, maximum, repeats, rng):
                        majority_pair_only=independent+pair, majority_full=independent+pair-2*tau)
         audits.append(row)
     variants = {"unrestricted": [], "raw_confidence": [], "plurality": [], "adaptive": [],
-                "top_k": [], "learned_ranker": [], "fair": [], "fixed_pairs": []}
+                "top_k": [], "learned_ranker": [], "fair": [], "fixed_pairs": [],
+                "confidence_cascade": [], "best_single": []}
+    prior = router_scores(panel["questions"][rows],z,cal) if "questions" in panel else None
+    if prior is not None:
+        variants["learned_router"] = []
+    span = None if panel.get("f1") is None else panel["f1"][rows]
     for threshold in np.arange(1,maximum+.01,.2):
         for estimator in ("channel", "shrinkage"):
             variants[f"{estimator}_{threshold:.1f}"] = []
     cache = {}
 
-    def outcomes(option):
-        if option in cache:
-            return cache[option]
+    def outcomes(option, secondary=False):
+        key = option,secondary
+        if key in cache:
+            return cache[key]
         team, rule, _ = option
         ix = np.arange(len(z))
-        if rule == "learned":
+        utility = span if secondary else None
+        values = span[:,:,0] if secondary else z
+        if rule == "router":
+            cols = np.asarray(team)
+            chosen = cols[prior[:,cols].argmax(axis=1)]
+            pred, paid = values[ix,chosen], cost[chosen]
+        elif rule == "learned":
             cols = list(team)
             choice = learned_choices(ans[:, cols], calibrated[:, cols], z[:, cols], cal)
-            pred = z[ix, np.asarray(cols)[choice]].astype(bool)
+            pred = values[ix, np.asarray(cols)[choice]]
             paid = np.full(len(ix), cost[cols].sum())
         elif rule == "raw":
-            pred, paid = evaluate((parts[0], raw[:, :, None], parts[2]), ix, (team, "weighted", None), cost)
+            pred, paid = evaluate((parts[0], raw[:, :, None], parts[2]), ix, (team, "weighted", None), cost, utility)
         else:
-            pred, paid = evaluate(parts, ix, option, cost)
-        cache[option] = pred, paid
+            pred, paid = evaluate(parts, ix, option, cost, utility)
+        cache[key] = pred, paid
         return pred, paid
 
     for team in teams:
@@ -248,6 +293,13 @@ def evaluate_language(panel, rows, fold, split, maximum, repeats, rng):
                 if len(team)==1 or profiles[team][i]>=threshold-1e-9:
                     variants[f"{estimator}_{threshold:.1f}"].append(weighted)
     variants["top_k"] = [(rank[:k],"plurality",None) for k in range(1,maximum+1)]
+    variants["best_single"] = [((rank[0],),"plurality",None)]
+    cascade_order = tuple(sorted(rank,key=lambda i: cost[i]))
+    variants["confidence_cascade"] = [(cascade_order[:k],"cascade_last",gate)
+                                      for k in range(1,maximum+1) for gate in (.5,.65,.8,.95)]
+    if prior is not None:
+        variants["learned_router"] = [(tuple(np.flatnonzero(cost<=ceiling)),"router",None)
+                                      for ceiling in sorted(set(cost))]
     fronts = {}
     for method, options in variants.items():
         fronts[method] = []
@@ -258,7 +310,12 @@ def evaluate_language(panel, rows, fold, split, maximum, repeats, rng):
     for i,name in enumerate(panel["names"]):
         for kind, values in (("raw",raw),("calibrated",calibrated)):
             brier,ece,bins = reliability(values[test,i], z[test,i])
-            conf_audit.append(dict(agent=str(name), stage=kind, brier=brier, ece=ece, bins=bins))
+            labels = z[test,i]
+            rate = labels.mean()
+            conf_audit.append(dict(agent=str(name), stage=kind, brier=brier, ece=ece, bins=bins,
+                                   base_brier=float(np.square(labels-z[cal,i].mean()).mean()),
+                                   observed_rate=float(rate), auroc=float(roc_auc_score(labels,values[test,i]))
+                                   if labels.any() and not labels.all() else None))
     plurality = {team: float(outcomes((team,"plurality",None))[0][test].mean()) for team in teams}
     plurality[()] = 0.
     return dict(fronts=fronts, outcomes=outcomes, tests=test, selection=sel, rank=rank, z=z, ans=ans,
