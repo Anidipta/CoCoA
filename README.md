@@ -2,18 +2,22 @@
 
 **Budgeted, correlation-aware team selection for multilingual NLP**
 
-CoCoA studies how to choose teams of language models under a fixed inference budget. A team can benefit from models that make different mistakes. The code measures that dependence, compares team-selection methods with baselines, and evaluates the selected teams on held-out questions.
+CoCoA studies how to choose teams of answering agents under a fixed inference budget. A team can benefit from agents that make different mistakes. The code measures that dependence, compares team-selection methods with baselines, and evaluates the selected teams on held-out questions.
 
 Maintainer: [Anidipta Pal](https://github.com/Anidipta)
+
+Project authors: Prof. (Dr.) Sujay Saha, Anidipta Pal, Ankana Datta, Soumyadip Roy, Saptadeep Mitra, and Anwayee Das · Heritage Institute of Technology, Kolkata.
 
 ## Contents
 
 - [How CoCoA works](#how-cocoa-works)
+- [Agents and call settings](#agents-and-call-settings)
 - [Repository layout](#repository-layout)
 - [Setup](#setup)
 - [Verify and run](#verify-and-run)
 - [Full benchmark runs](#full-benchmark-runs)
 - [Reading the outputs](#reading-the-outputs)
+- [Completed lexical results](#completed-lexical-results)
 - [Data, results, and reproducibility](#data-results-and-reproducibility)
 - [Resume a saved evaluation](#resume-a-saved-evaluation)
 
@@ -29,6 +33,21 @@ If two models fail on the same questions, calling both can spend twice the budge
 | Call cost | How many calls an option consumes under the chosen accounting rule |
 
 The calibration split fits scores and builds candidate teams. The selection split fixes a budgeted policy. The test split evaluates that policy. **Oracle coverage** counts questions where any called agent had the right answer. **Deployed accuracy** counts questions where the policy actually returned it. A correct answer can be available and still lose a vote.
+
+## Agents and call settings
+
+The completed team experiment uses four deterministic lexical agents on 15,470 XQuAD questions across 13 languages. Each agent receives the same question and passage and proposes one passage token.
+
+| Agent | How it scores candidates |
+| --- | --- |
+| `overlap_span` | Counts nearby question words and prefers earlier passage positions when overlap is tied |
+| `number_span` | Adds a bonus for tokens containing digits when it detects a numeric question |
+| `frequent_span` | Gives priority to common passage tokens, with local overlap and position as secondary signals |
+| `rare_span` | Adds a bonus for rare and longer normalized tokens |
+
+Primary calls are zero-shot and single-turn. Agents receive the question independently and cannot see other agents' outputs. Neural chat checkpoints receive one user message, while plain checkpoints receive the task as text. MILU selects among the given answer letters. XQuAD uses greedy primary decoding of up to 24 new tokens. The controller can stop after confident agreement, and self-consistency uses additional seeded draws from one agent. Every call or draw costs one unit.
+
+The [pinned neural roster](cocoa_coder_B/run_research.py) contains FLAN-T5 (small, base, large), mT0 (small, base), SmolLM2 Instruct (135M, 360M, 1.7B), Qwen2.5 Instruct (0.5B, 1.5B, 3B), Qwen3 (0.6B, 1.7B), Sarvam-1, and Phi-3 Mini 4k Instruct. The completed full-benchmark neural anchor is FLAN-T5-small.
 
 ## Repository layout
 
@@ -79,6 +98,8 @@ Run these commands in PowerShell from the repository root. For a POSIX shell, us
 $env:COCOA_FULL_DATA = '1'
 $env:COCOA_RUN = 'xquad_lexical'
 python -u cocoa_coder_B/run.py
+$env:COCOA_MATCHED_SOURCE = 'cocoa_coder_B/runs/xquad_lexical_full'
+python cocoa_coder_B/matched_top_k.py
 ```
 
 **Prepare both benchmarks and run the pinned neural roster**
@@ -107,11 +128,21 @@ Results live under `cocoa_coder_B/runs/`. The full lexical run uses `xquad_lexic
 | `results.csv` | Held-out accuracy and realized calls by policy, language, seed, and budget |
 | `pair_dependence.csv` | Individual accuracy, joint failure, covariance, and paired row counts |
 | `matched_top_k.csv` | Reconstructed Top-k choices matched per task on static call cost |
-| `team_audit.csv` | Fraction of teams beating a single agent and rank-based diagnostics |
+| `team_audit.csv` | Fraction of teams beating their own strongest calibration member on held-out rows, plus rank-based diagnostics |
 | `fitted_scaling.csv` | Simulated larger pools and coverage search bounds |
 | `failure_slices.csv` | Error summaries by language, topic, and script |
 
 Check the realized calls before comparing methods. Two policies with an equal budget ceiling can spend different numbers of calls.
+
+## Completed lexical results
+
+| Nominal mean call ceiling | Static CoCoA calls | Exact match | Oracle coverage of the same teams |
+| --- | ---: | ---: | ---: |
+| 1 | 1.00 | 3.74% | 3.74% |
+| 2 | 1.41 | 3.80% | 4.25% |
+| 3 | 1.41 | 3.80% | 4.25% |
+
+Scores average the 13 languages and three grouped split seeds. To audit the oracle column, use the saved static team per language in `results.csv` and check whether any team member is correct in each held-out `Z` row. The two higher ceilings yield the same voting decisions. At either ceiling, static CoCoA's score advantage over per-question matched-cost Top-k ranges from 0.10 to 0.38 percentage points across the three splits. This is a low-accuracy lexical benchmark of the selection method. The full neural-team comparison is still in progress.
 
 ## Data, results, and reproducibility
 
@@ -126,8 +157,6 @@ Check the realized calls before comparing methods. Two policies with an equal bu
 | Full four-agent lexical XQuAD run and matched-cost audit | Completed |
 | FLAN-T5-small primary pass on full MILU and XQuAD | Completed |
 | Full 15-model neural-team comparison across both benchmarks | In progress |
-
-The lexical study found small, split-dependent gains at matched cost. Its results and the fitted simulations should be interpreted separately from the neural evaluation. For related examples of experimental documentation, see [Similarity Signals Can Induce Cooperation](https://arxiv.org/abs/2608.12125). That study concerns strategic games; CoCoA concerns budgeted benchmark question answering.
 
 ## Resume a saved evaluation
 
