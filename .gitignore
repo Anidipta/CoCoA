@@ -23,9 +23,20 @@ venv/
 *.onnx
 *.onnx.data
 *.log
-/cocoa_coder_B/runs/
-/cocoa_coder_A/experiments/*.json
-/cocoa_coder_A/experiments/*.csv
+/runs/
+**/runs/
+/experiments/*.json
+/experiments/*.csv
+/local/
+/paper/
+/cocoa_coder_B
+/final_CoCoA.zip
+*.aux
+*.bbl
+*.blg
+*.ptc
+*.synctex.gz
+*.docx
 
 /CoCoA*.pdf
 /CoCoA*.txt

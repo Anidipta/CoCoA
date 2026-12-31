@@ -222,14 +222,8 @@ video{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;background:#
 .chapters button[aria-current],.chapters button:hover{color:var(--green);background:#e8ecdf;padding-inline:9px}
 .chapters button[aria-current]{font-weight:600}
 #video p{margin-top:12px}
-#team{background:#eeefe5}
-.credits{display:grid;grid-template-columns:1fr 1.15fr;gap:8%;align-items:start}
-.credits p{max-width:410px;margin-top:14px}
-.people{display:flex;flex-wrap:wrap;gap:6px 23px;font:400 clamp(24px,2vw,30px)/1.4 var(--serif);letter-spacing:-.02em}
-.people a{display:flex;align-items:center;gap:6px}
-.people .icon{width:17px;height:17px}
-.label{display:block;font:500 12px var(--mono);letter-spacing:.08em;color:#5b695a;text-transform:uppercase;margin-bottom:10px}
-.people+.label{margin-top:26px}
+#resources{background:#eeefe5}
+.downloads{display:flex;gap:16px;flex-wrap:wrap;margin-top:28px}
 .cite{margin-top:54px;border-top:1px solid #c3cabb}
 .cite summary{font-size:18px}
 .snippet{background:#fffef8;padding:20px 24px;position:relative;border-radius:12px}
@@ -266,12 +260,12 @@ pre{font:14px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margi
   .intro{grid-template-columns:1fr;gap:11px;margin-bottom:28px}.intro>p{max-width:640px}
   .lab{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:1fr 1fr;gap:20px 30px;border:0;border-bottom:1px solid var(--line);padding:25px}
   .controls>.row,.field:last-child{grid-column:1/-1}.field{margin:0}#budgetInfo{border:0;margin:6px 0 0;padding:0}
-  .results-grid,.film,.credits{grid-template-columns:1fr;gap:34px}
+  .results-grid,.film{grid-template-columns:1fr;gap:34px}
   .insight{display:grid;grid-template-columns:1fr 1fr;gap:28px}.insight hr{display:none}
   .steps{gap:3%;margin:34px 0 42px}.step p{font-size:15px}.step h3{font-size:26px}
   .math-wrap{grid-template-columns:1fr;gap:24px}
   .vote-demo{gap:4%}.ballot{padding:20px}
-  .credits p{max-width:570px}.film h2{font-size:37px}
+  .film h2{font-size:37px}
 }
 @media(max-width:720px){
   .wrap{width:89%}.section{padding-block:64px}.brand{font-size:28px;gap:4px}.logo{width:37px;height:38px}
@@ -316,7 +310,6 @@ pre{font:14px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margi
   table{font-size:13px}th,td{padding:12px 4px;line-height:1.35}
   thead th{font-size:12px}thead tr:first-child th{font-size:14px}
   tbody th{max-width:84px}
-  .people{font-size:23px;gap:8px 18px}
 }
 @media(max-width:375px){
   .wrap{width:92%}.actions .pill{font-size:13px;padding-inline:12px}.stat{padding-left:5%}
@@ -347,7 +340,7 @@ pre{font:14px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margi
   <div class="wrap top">
     <a href="#overview" class="brand" aria-label="CoCoA home"><svg class="logo" aria-hidden="true"><use href="#pod"/></svg><span>CoCoA</span></a>
     <nav aria-label="Main navigation" id="navigation">
-      <a href="#overview" aria-current="location">Overview</a><a href="#demo">Demo</a><a href="#method">Method</a><a href="#results">Results</a><a href="#video">Video</a><a href="#team">Team</a>
+      <a href="#overview" aria-current="location">Overview</a><a href="#demo">Demo</a><a href="#method">Method</a><a href="#results">Results</a><a href="#video">Video</a><a href="#resources">Resources</a>
     </nav>
     <a class="pill github" href="https://github.com/Anidipta/CoCoA"><svg class="icon" aria-hidden="true"><use href="#gh"/></svg>GitHub<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
     <button class="menu" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
@@ -507,7 +500,7 @@ pre{font:14px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margi
         </div>
         <div>
           <p>For each language <i>ℓ</i>, choose a team <i>t<sub>ℓ</sub></i> from its candidate list. Its value <i>v</i> is its exact match on the selection fold. Its cost <i>c</i> is the number of calls. The weight <i>w</i> is 1/13 in this study, and <i>B</i> is the mean call limit.</p>
-          <p>This is a multiple-choice knapsack problem. The solver adds one language at a time, keeping the best total score for each available budget. After the final language it recovers the best combination within the candidate lists. <a href="https://github.com/Anidipta/CoCoA/blob/main/cocoa_coder_A/cocoa/tool_b.py">Read the solver</a>.</p>
+          <p>This is a multiple-choice knapsack problem. The solver adds one language at a time, keeping the best total score for each available budget. After the final language it recovers the best combination within the candidate lists. <a href="https://github.com/Anidipta/CoCoA/blob/main/cocoa/tool_b.py">Read the solver</a>.</p>
         </div>
       </div>
     </details>
@@ -587,31 +580,22 @@ pre{font:14px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margi
     <p class="small" id="mediaError" role="status" hidden>Playback could not start. Use the player controls or <a href="https://github.com/Anidipta/CoCoA/raw/refs/heads/main/assets/CoCoA_Research_Explainer_Revised.mp4">open the video on GitHub</a>.</p>
   </div>
 </section>
-<section id="team" class="section" aria-labelledby="teamTitle">
+<section id="resources" class="section" aria-labelledby="resourcesTitle">
   <div class="wrap">
-    <div class="credits">
-      <div>
-        <div class="kicker">Research team</div>
-        <h2 id="teamTitle">Heritage Institute of Technology, Kolkata</h2>
-        <p>Department of Computer Science &amp; Engineering (Artificial Intelligence and Machine Learning)</p>
-      </div>
-      <div>
-        <span class="label">Student researchers</span>
-        <div class="people">
-          <a href="https://github.com/Anidipta">Anidipta Pal<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
-          <span>Soumyadip Roy</span><span>Ankana Datta</span><span>Anwayee Das</span><span>Saptadeep Mitra</span>
-        </div>
-        <span class="label">Faculty mentor</span>
-        <div class="people">Prof. (Dr.) Sujay Saha</div>
-      </div>
+    <div class="kicker">Resources</div>
+    <h2 id="resourcesTitle">Explore the results</h2>
+    <p class="footnote">Download all 54 comparisons and 3,510 team assignments across five folds. The tables include scores and call counts for each setting.</p>
+    <div class="downloads">
+      <a class="pill primary" href="results/summary.csv" download>Summary CSV</a>
+      <a class="pill" href="results/assignments.csv" download>Assignments CSV</a>
+      <a class="pill" href="https://github.com/Anidipta/CoCoA/tree/main/results">Column definitions <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
     </div>
     <details class="cite" id="cite">
       <summary>Cite the project</summary>
       <div class="snippet">
         <button id="copy" class="pill" aria-live="polite">Copy BibTeX</button>
-        <pre id="bib">@misc{pal2026cocoa,
+        <pre id="bib">@misc{cocoa2026,
   title = {{CoCoA}: Correlation- and Confidence-Aware Allocation for Multilingual Agent Teams},
-  author = {Pal, Anidipta and Roy, Soumyadip and Datta, Ankana and Das, Anwayee and Mitra, Saptadeep and Saha, Sujay},
   year = {2026},
   howpublished = {GitHub repository},
   url = {https://github.com/Anidipta/CoCoA}

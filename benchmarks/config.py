@@ -1,7 +1,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "cocoa_coder_B" / "runs"
+OUTPUT = Path(__file__).resolve().parent / "runs"
 SEEDS = (7, 19, 31)
 BUDGETS = (1, 2, 3)
 MAX_TEAM = 3

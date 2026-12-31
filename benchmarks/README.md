@@ -1,14 +1,14 @@
-# Coder B — Dataset and evaluation pipeline
+# Benchmark pipeline
 
-This folder turns benchmark questions into cached model predictions, selects model teams under call budgets, and evaluates the selected teams on held-out questions. It uses the algorithms in [Coder A](../cocoa_coder_A/) and the shared calculations in [the maths folder](../cocoa_maths/).
+This folder turns benchmark questions into cached model predictions, selects model teams under call budgets, and evaluates the selected teams on held-out questions. It uses the algorithms in [the selection library](../cocoa/) and the shared calculations in [the maths folder](../cocoa_maths/).
 
 ## Main entry points
 
 Run commands from the repository root after installing [`requirements.txt`](../requirements.txt). The PowerShell examples set the run options through environment variables. In POSIX shells, set the same options with `export` or before the `python` command.
 
 ```powershell
-python cocoa_coder_B/verify.py
-python cocoa_coder_B/run.py
+python benchmarks/verify.py
+python benchmarks/run.py
 ```
 
 `verify.py` checks mathematical identities, exact allocation, answer aggregation, split isolation, and selection budgets. `run.py` defaults to `synthetic,xquad_lexical`, using a small XQuAD sample for the lexical run. To run the lexical baseline on the full XQuAD dataset, use the following settings.
@@ -16,8 +16,19 @@ python cocoa_coder_B/run.py
 ```powershell
 $env:COCOA_FULL_DATA = '1'
 $env:COCOA_RUN = 'xquad_lexical'
-python cocoa_coder_B/run.py
+python benchmarks/run.py
 ```
+
+## Reproduce the five-fold comparison
+
+Run the full lexical baseline above with no row limit. Then run the two commands below. The first caches only FLAN-T5-small for the same questions. It resumes existing predictions and may take a long time on a CPU. A complete cache lets you skip straight to the second command.
+
+```sh
+python benchmarks/prepare_mixed.py
+python benchmarks/workload.py
+```
+
+The replay uses three folds for calibration, one for selection and one for testing. It rotates roles five times. It writes two plots and two tables to `benchmarks/runs/workload/`. See [result definitions](../results/README.md). The public results contain aggregated scores, so they cannot replace the per-question prediction cache.
 
 ## Prepare the full datasets
 
@@ -26,9 +37,9 @@ The dataset builder writes normalized JSONL files into `runs/datasets/`. Raw XQu
 ```powershell
 $env:COCOA_FULL_DATA = '1'
 $env:COCOA_DATASET = 'milu'
-python cocoa_coder_B/build_dataset.py
+python benchmarks/build_dataset.py
 $env:COCOA_DATASET = 'xquad'
-python cocoa_coder_B/build_dataset.py
+python benchmarks/build_dataset.py
 ```
 
 | Dataset | Full build | Scoring |
@@ -43,9 +54,9 @@ XQuAD translations share an example ID across languages for grouped splits. MILU
 [`run_research.py`](run_research.py) lists the 15 pinned model revisions. [`prefetch_research.py`](prefetch_research.py) downloads the weights and verifies their checksums. Prefetch requires workspace disk space for both downloaded parts and assembled models.
 
 ```powershell
-python cocoa_coder_B/prefetch_research.py
+python benchmarks/prefetch_research.py
 $env:COCOA_DATASET = 'both'
-python -u cocoa_coder_B/run_research.py
+python -u benchmarks/run_research.py
 ```
 
 Set `COCOA_DATASET` to `milu` or `xquad` for a single dataset. `both` runs the two datasets sequentially. The runner performs primary inference, collects seeded repeat predictions for self-consistency, evaluates the team baselines, fits scaling curves, and runs the output audit. CUDA is used by the native predictor when supported. CPU ONNX benchmarks can check output agreement and timing before enabling an eligible graph.

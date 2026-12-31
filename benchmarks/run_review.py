@@ -23,7 +23,7 @@ import numpy as np
 from scipy.stats import beta, t
 
 from config import OUTPUT, ROOT
-sys.path[:0] = [str(ROOT), str(ROOT / "cocoa_coder_A")]
+sys.path.insert(0, str(ROOT))
 
 from analysis import write_csv
 from baselines import allocate, evaluate, voters
@@ -99,6 +99,7 @@ def quality_cost_plot(summary, destination):
     methods = ("unrestricted", "adaptive", "learned_ranker", "top_k", "fair", "channel_1.8",
                "learned_router", "confidence_cascade", "best_single")
     fig, ax = plt.subplots(figsize=(7.4,4.3))
+    limits = []
     for method in methods:
         points = sorted((p for p in summary if p["method"]==method),key=lambda p:p["cost"])
         if not points:
@@ -108,8 +109,13 @@ def quality_cost_plot(summary, destination):
         ax.errorbar([p["cost"] for p in points], 100*score,
                     yerr=100*np.maximum(0,[score-low,high-score]),
                     marker="o", capsize=3, label=method.replace("_"," "))
-    ax.set(xlabel="Realized mean cost (configured units)", ylabel="Language-macro accuracy (%)", ylim=(0,None))
-    ax.legend(fontsize=7, ncols=2)
+        limits.extend(100*np.concatenate([low,high,score]))
+    ax.set(xlabel="Realized mean cost (configured units)", ylabel="Language-macro accuracy (%)")
+    if limits:
+        lower,upper = min(limits),max(limits)
+        padding = max(.15,.12*(upper-lower))
+        ax.set_ylim(max(0,lower-padding),min(100,upper+padding))
+    ax.legend(fontsize=7, ncols=3, loc="upper center", bbox_to_anchor=(.5,-.19), frameon=False)
     fig.tight_layout()
     fig.savefig(destination)
     plt.close(fig)

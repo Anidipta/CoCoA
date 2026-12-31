@@ -1,4 +1,4 @@
-"""Shared primitives. Data contract (agreed with Coder B):
+"""Shared primitives for the benchmark and synthetic experiments.
    Z : (T, N) uint8 correctness matrix for ONE cluster (rows=tasks, cols=agents), N <= 62.
 Team rules ("rule" argument everywhere):
    "oracle"   : team right iff at least one member is right (upper bound; NOT deployable)

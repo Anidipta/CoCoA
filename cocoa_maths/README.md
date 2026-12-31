@@ -24,7 +24,7 @@ Run from the repository root.
 
 ```sh
 python -m cocoa_maths.joint_selection
-python cocoa_coder_B/verify.py
+python benchmarks/verify.py
 ```
 
-The first command verifies the report's pair and triple calculations with `fractions.Fraction`, including the weighted allocation examples. The second exercises these calculations through Coder B's evaluation pipeline. NumPy is required by the array-based modules.
+The first command verifies the report's pair and triple calculations with `fractions.Fraction`, including the weighted allocation examples. The second exercises these calculations through the benchmark pipeline. NumPy is required by the array-based modules.

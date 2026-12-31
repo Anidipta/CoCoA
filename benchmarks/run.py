@@ -11,7 +11,7 @@ import numpy as np
 from config import (BOOTSTRAPS, BUDGETS, CHANNEL_THRESHOLD, MAX_TEAM, MILU_ALL, MILU_LANGUAGES,
                     OUTPUT, ROOT, SEEDS, XQUAD_ALL, XQUAD_LANGUAGES)
 
-sys.path[:0] = [str(ROOT), str(ROOT / "cocoa_coder_A")]
+sys.path.insert(0, str(ROOT))
 
 from analysis import comparisons, confidence_audit, dependence, figures, team_audit, write_csv
 from baselines import allocate, evaluate, generate_options

@@ -6,9 +6,11 @@ Which agents should answer each question when every call costs something? CoCoA 
 
 [![Watch the five-minute CoCoA explainer on team selection, accuracy and realized cost](assets/CoCoA_Thumbnail_Revised.png)](https://github.com/Anidipta/CoCoA/raw/refs/heads/main/assets/CoCoA_Research_Explainer_Revised.mp4)
 
-**[Watch the five-minute explainer](https://github.com/Anidipta/CoCoA/raw/refs/heads/main/assets/CoCoA_Research_Explainer_Revised.mp4)** · [MP4 on GitHub](assets/CoCoA_Research_Explainer_Revised.mp4) · [Results](#results) · [Quick start](#quick-start) · [Team](#team)
+**[Watch the five-minute explainer](https://github.com/Anidipta/CoCoA/raw/refs/heads/main/assets/CoCoA_Research_Explainer_Revised.mp4)** · [Interactive demo](index.html) · [Results](#results) · [Quick start](#quick-start) · [Data tables](results/)
 
 The video covers the task and agent matrix at **0:18**, terminology at **0:43**, budget optimization at **1:58**, and a real example of a correct answer losing the vote at **3:54**. It includes English narration, captions, and chapter markers.
+
+Open `index.html` in a browser after cloning the repository. Change the call budget, inspect each language and fold, or replay a vote with recorded answers. The demo runs locally without model downloads.
 
 ## Results
 
@@ -51,9 +53,10 @@ Activate it with `source .venv/bin/activate` on Linux or macOS, or `.\.venv\Scri
 
 ```sh
 python -m pip install -r requirements.txt
+python -m pytest tests -q
 python -m cocoa_maths.joint_selection
-python cocoa_coder_B/verify.py
-python cocoa_coder_B/run.py
+python benchmarks/verify.py
+python benchmarks/run.py
 ```
 
 The default run uses synthetic data and a small lexical XQuAD sample. It downloads benchmark data on first use. The full lexical baseline and its matched Top-k audit can be run from PowerShell with the following settings.
@@ -61,31 +64,32 @@ The default run uses synthetic data and a small lexical XQuAD sample. It downloa
 ```powershell
 $env:COCOA_FULL_DATA = '1'
 $env:COCOA_RUN = 'xquad_lexical'
-python -u cocoa_coder_B/run.py
-$env:COCOA_MATCHED_SOURCE = 'cocoa_coder_B/runs/xquad_lexical_full'
-python cocoa_coder_B/matched_top_k.py
+python -u benchmarks/run.py
+$env:COCOA_MATCHED_SOURCE = 'benchmarks/runs/xquad_lexical_full'
+python benchmarks/matched_top_k.py
 ```
 
-These commands run the three-seed lexical evaluation. The five-fold paper study uses separate candidate menus and cached predictions, including a full FLAN-T5-small pass for the mixed pool.
+These commands run the three-seed lexical evaluation. For the five-fold study, use the same full lexical export and run the following commands. The first fills any missing FLAN-T5-small predictions. Skip it if the full cache is available. The second runs the allocation study offline.
 
-## Code and data
+```sh
+python benchmarks/prepare_mixed.py
+python benchmarks/workload.py
+```
+
+Compare the regenerated tables in `benchmarks/runs/workload/` with [the published summaries and assignments](results/). The study uses one neural checkpoint. Running the larger model roster is optional.
+
+## Repository layout
 
 | Guide | Contents |
 | --- | --- |
-| [Selection algorithms](cocoa_coder_A/README.md) | Team search, calibration, synthetic experiments, and tests |
-| [Benchmark pipeline](cocoa_coder_B/README.md) | XQuAD and MILU preparation, model settings, inference, baselines, and audits |
+| [Selection algorithms](cocoa/README.md) | Team search, calibration, synthetic experiments, and tests |
+| [Benchmark pipeline](benchmarks/README.md) | XQuAD and MILU preparation, model settings, inference, baselines, and audits |
+| [Synthetic experiments](experiments/) | Scaling, calibration, selection bias and distillation |
+| [Tests](tests/) | Algorithm checks and verification of the published result tables |
+| [Five-fold results](results/) | Summary metrics and all 3,510 language assignments |
+| [Website](index.html) and [media](assets/) | Browser demo, explainer video and poster |
 | [Mathematics](cocoa_maths/README.md) | Allocation, statistical checks, and worked calculations |
 
-The [neural evaluation runner](cocoa_coder_B/run_research.py) includes additional checkpoints for larger experiments. The mixed results above use one neural checkpoint. For [MILU](https://huggingface.co/datasets/ai4bharat/MILU), copy [.env.example](.env.example) to `.env` and set `HF_TOKEN` to a read token with approved access.
+The [neural evaluation runner](benchmarks/run_research.py) includes additional checkpoints for larger experiments. For [MILU](https://huggingface.co/datasets/ai4bharat/MILU), copy [.env.example](.env.example) to `.env` and set `HF_TOKEN` to a read token with approved access.
 
-Runs write metrics and manifests under `cocoa_coder_B/runs/`. Restart the same command to reuse committed predictions. To move a run, use `python cocoa_coder_B/backup_resume.py`, transfer the prepared datasets and backup privately, and restore the backup as `cocoa_coder_B/runs/outputs.sqlite` with matching checkpoints, prompts, and settings.
-
-## Team
-
-**Department of Computer Science & Engineering (Artificial Intelligence and Machine Learning)**
-
-Heritage Institute of Technology, Kolkata
-
-**Faculty mentor** · Prof. (Dr.) Sujay Saha
-
-**Student researchers** · [Anidipta Pal](https://github.com/Anidipta), Soumyadip Roy, Ankana Datta, Anwayee Das, and Saptadeep Mitra
+Runs write metrics and manifests under `benchmarks/runs/`. Restart the same command to reuse committed predictions. To move a run, use `python benchmarks/backup_resume.py`, transfer the prepared datasets and backup privately, and restore the backup as `benchmarks/runs/outputs.sqlite` with matching checkpoints, prompts, and settings.
